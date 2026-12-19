@@ -21,11 +21,15 @@ WITH drivers AS (
  FROM business_baseline b CROSS JOIN drivers d CROSS JOIN factors f
 ), profit_cases AS (
  SELECT driver,factor,v*(p-c)-fc AS operating_profit FROM cases
+), sensitivity_summary AS (
+ SELECT driver,
+  MAX(operating_profit) FILTER(WHERE factor=0.90) AS low_profit,
+  MAX(operating_profit) FILTER(WHERE factor=1.00) AS base_profit,
+  MAX(operating_profit) FILTER(WHERE factor=1.10) AS high_profit
+ FROM profit_cases GROUP BY driver
 )
-SELECT driver,
- MAX(operating_profit) FILTER(WHERE factor=0.90) AS low_profit,
- MAX(operating_profit) FILTER(WHERE factor=1.00) AS base_profit,
- MAX(operating_profit) FILTER(WHERE factor=1.10) AS high_profit,
- MAX(operating_profit) FILTER(WHERE factor=1.10)-MAX(operating_profit) FILTER(WHERE factor=0.90) AS impact_range
-FROM profit_cases GROUP BY driver ORDER BY ABS(impact_range) DESC;
+SELECT driver,low_profit,base_profit,high_profit,
+       high_profit-low_profit AS impact_range
+FROM sensitivity_summary
+ORDER BY ABS(high_profit-low_profit) DESC;
 COMMIT;
